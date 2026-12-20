@@ -28,9 +28,18 @@ Setiap kali berkas aplikasi berubah, naikkan `CACHE` di `sw.js` (mis. `cpns-v2`)
 
 Progres disimpan di `localStorage` kunci `cpns-tracker:v1`, hanya di perangkat dan browser yang dipakai. **Tidak ada sinkron otomatis antar perangkat.** Untuk pindah perangkat: Pengaturan, Ekspor JSON di perangkat lama, lalu Impor JSON di perangkat baru. Menghapus data situs di browser menghapus progres, jadi ekspor cadangan sesekali.
 
-### Tahap 2 (belum dibuat): sinkron otomatis
+### Sinkron otomatis (opsional, Supabase)
 
-Rencananya Supabase dengan satu tabel `progress(sync_code text primary key, data jsonb, updated_at timestamptz)`, kode sinkron rahasia yang dimasukkan di tiap perangkat, adapter remote di `js/store.js` (`load`/`save` sudah dipisah dari UI), dan aturan last-write-wins berdasarkan `updatedAt`. Butuh akun Supabase dan RLS yang hanya mengizinkan akses dengan kode sinkron, jadi dikerjakan terpisah.
+Tanpa konfigurasi, aplikasi tetap lokal. Untuk mengaktifkan:
+
+1. Buat proyek gratis di [supabase.com](https://supabase.com).
+2. Buka SQL Editor, tempel isi `supabase/schema.sql`, lalu Run. Tabel dikunci (RLS aktif tanpa policy); akses hanya lewat fungsi `get_progress` dan `put_progress` yang meminta kode sinkron.
+3. Ambil **Project URL** dan **anon/publishable key** di Project Settings, API. Kunci ini memang boleh ada di sisi klien; **jangan** pakai `service_role`.
+4. Di aplikasi: Pengaturan, Sinkron antar perangkat. Isi URL dan kunci, tekan **Kode baru**, lalu **Aktifkan**. Di perangkat lain isi URL, kunci, dan **kode yang sama**.
+
+Cara kerja: dokumen progres utuh, last-write-wins berdasarkan `updatedAt`. Saat dibuka, kembali ke tab, atau online lagi, aplikasi menarik dari server jika lebih baru; setiap perubahan dikirim otomatis (jeda 1,5 detik). Offline tetap jalan dan disinkronkan nanti. Dua perangkat yang diedit bersamaan tanpa sinkron di antaranya: yang terakhir disimpan menang.
+
+Catatan: siapa pun yang tahu kode sinkron bisa membaca dan menulis progres Anda, jadi perlakukan seperti kata sandi. Konfigurasi sinkron disimpan di perangkat dan tidak ikut Ekspor JSON. Reset saat sinkron aktif juga menghapus data di server. Uji lokal tanpa Supabase: `node tools/mock-supabase.mjs`, lalu isi URL `http://localhost:54321`.
 
 ## Deploy (GitHub Pages)
 

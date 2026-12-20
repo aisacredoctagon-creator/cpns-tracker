@@ -74,10 +74,10 @@ export function load(storage = safeStorage()) {
 }
 
 /** true jika tersimpan. */
-export function save(state, storage = safeStorage()) {
+export function save(state, storage = safeStorage(), touch = true) {
   try {
     if (!storage) return false;
-    state.updatedAt = new Date().toISOString();
+    if (touch) state.updatedAt = new Date().toISOString();
     storage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch {

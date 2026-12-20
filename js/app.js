@@ -6,7 +6,8 @@ import {
   buildSchedule, nextSession, isDone, progress, doneCount, setSessionDone, setItem, phaseLabel,
   currentGroupKey, scoreResult, latestTryout, countdown, milestoneStatus,
 } from './schedule.js';
-import { load, save, clear, defaultState, exportJSON, parseImport, validStudyDays } from './store.js';
+import { load, save, clear, defaultState, exportJSON, parseImport, validStudyDays, normalize } from './store.js';
+import * as sync from './sync.js';
 import { TIMELINE } from '../data/timeline.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -26,6 +27,88 @@ function makeSchedule() {
 
 function persist() {
   storageOk = save(state);
+  schedulePush();
+}
+
+// ---------- Sinkron (opsional) ----------
+let syncCfg = sync.loadConfig();
+let syncTimer = null;
+let syncBusy = false;
+ui.syncMsg = '';
+
+function syncStatus(msg) {
+  ui.syncMsg = msg;
+  const el = $('[data-sync-status]');
+  if (el) el.textContent = msg;
+}
+
+const clock = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':');
+const hasProgress = (s) => Object.keys(s.checks).length > 0 || Object.keys(s.scores).length > 0 || s.skbTopics.length > 0;
+
+function schedulePush() {
+  if (!syncCfg) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncNow(), 1500);
+}
+
+function adopt(remote) {
+  const next = normalize(remote.data);
+  if (!next) throw new Error('data server tidak dikenali');
+  next.updatedAt = remote.updatedAt;
+  state = next;
+  storageOk = save(state, undefined, false);
+  ui.pendingDays = null;
+  focusId = null;
+  rebuild();
+  render();
+}
+
+/** Dua arah: ambil dari server jika lebih baru, kirim jika lokal lebih baru. */
+async function syncNow({ first = false } = {}) {
+  if (!syncCfg || syncBusy) return;
+  syncBusy = true;
+  try {
+    syncStatus('Menyinkronkan…');
+    const remote = await sync.pull(syncCfg);
+    let act = sync.decide(state.updatedAt, remote && remote.updatedAt);
+    if (first && act === 'adopt' && hasProgress(state) &&
+        !confirm('Server sudah berisi progres lain. OK = pakai data server (data di perangkat ini diganti). Batal = kirim data perangkat ini ke server.')) {
+      state.updatedAt = new Date().toISOString();
+      save(state, undefined, false);
+      act = 'push';
+    }
+    if (act === 'adopt') adopt(remote);
+    else if (act === 'push') await sync.push(syncCfg, state);
+    syncStatus(`Tersinkron ${clock()}`);
+  } catch (e) {
+    syncStatus(navigator.onLine === false ? 'Offline. Akan disinkronkan saat online.' : `Gagal sinkron (${e.message}). Akan dicoba lagi.`);
+  } finally {
+    syncBusy = false;
+  }
+}
+
+function syncFormValues() {
+  return { url: $('#sync-url').value.trim(), key: $('#sync-key').value.trim(), code: $('#sync-code').value.trim() };
+}
+
+async function enableSync() {
+  const cfg = syncFormValues();
+  if (!sync.validConfig(cfg)) {
+    syncStatus('Isi URL https, kunci anon/publishable, dan kode (24–64 karakter huruf/angka/-/_).');
+    return;
+  }
+  syncCfg = { ...cfg, url: cfg.url.replace(/\/+$/, '') };
+  sync.saveConfig(syncCfg);
+  await syncNow({ first: true });
+  render();
+}
+
+function disableSync() {
+  clearTimeout(syncTimer);
+  syncCfg = null;
+  sync.clearConfig();
+  ui.syncMsg = 'Sinkron dimatikan. Data di perangkat ini tetap ada.';
+  render();
 }
 
 function rebuild() {
@@ -180,6 +263,14 @@ function settingsHTML() {
         <button type="button" class="btn-sec" data-act="import" data-fk="import">Impor JSON</button></div>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
         <p class="hint" role="status">${esc(ui.msg)}</p></div>
+      <fieldset class="field"><legend>Sinkron antar perangkat (opsional)</legend>
+        <div class="sub"><label for="sync-url">URL proyek Supabase</label><input type="url" id="sync-url" data-fk="sync-url" placeholder="https://xxxx.supabase.co" autocomplete="off" value="${esc(syncCfg ? syncCfg.url : '')}"></div>
+        <div class="sub"><label for="sync-key">Kunci anon / publishable</label><input type="text" id="sync-key" data-fk="sync-key" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(syncCfg ? syncCfg.key : '')}"></div>
+        <div class="sub"><label for="sync-code">Kode sinkron (rahasia, sama di semua perangkat)</label><input type="text" id="sync-code" data-fk="sync-code" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(syncCfg ? syncCfg.code : '')}"></div>
+        <div class="row sub"><button type="button" class="btn-sec" data-act="sync-on" data-fk="sync-on">${syncCfg ? 'Simpan dan sinkronkan' : 'Aktifkan'}</button>
+        <button type="button" class="btn-sec" data-act="sync-code" data-fk="sync-code-btn">Kode baru</button>
+        ${syncCfg ? '<button type="button" class="btn-sec" data-act="sync-off" data-fk="sync-off">Putuskan</button>' : ''}</div>
+        <p class="hint" role="status" data-sync-status>${esc(ui.syncMsg)}</p></fieldset>
       <div class="field"><button type="button" class="btn-sec danger" data-act="reset" data-fk="reset">Reset semua progres</button></div>
     </div></details>`;
 }
@@ -330,10 +421,13 @@ async function importBackup(file) {
 }
 
 function resetAll() {
-  if (!confirm('Hapus semua progres, skor, dan topik di perangkat ini? Tindakan ini tidak bisa dibatalkan.')) return;
+  if (!confirm(syncCfg
+    ? 'Hapus semua progres, skor, dan topik? Karena sinkron aktif, data di server dan perangkat lain ikut terhapus. Tidak bisa dibatalkan.'
+    : 'Hapus semua progres, skor, dan topik di perangkat ini? Tindakan ini tidak bisa dibatalkan.')) return;
   state = defaultState();
   clear();
   storageOk = true;
+  if (syncCfg) persist(); // simpan keadaan kosong dengan cap waktu baru agar tidak "dihidupkan" lagi dari server
   rebuild();
   focusId = null;
   ui.pendingDays = null;
@@ -358,6 +452,9 @@ document.addEventListener('click', (e) => {
     case 'export': downloadBackup(); break;
     case 'import': $('#import-file').click(); break;
     case 'reset': resetAll(); break;
+    case 'sync-on': enableSync(); break;
+    case 'sync-off': disableSync(); break;
+    case 'sync-code': $('#sync-code').value = sync.newCode(); break;
     case 'topic-add': addTopic(); break;
     case 'topic-del': removeTopic(b.dataset.id); break;
     default: break;
@@ -403,12 +500,15 @@ document.addEventListener('toggle', (e) => {
 // Tab yang dibiarkan terbuka melewati tengah malam WIB.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
+  syncNow();
   const t = todayWIB();
   if (t !== today) { today = t; render(); }
 });
 
 render();
 document.documentElement.classList.add('ready');
+window.addEventListener('online', () => syncNow());
+syncNow();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

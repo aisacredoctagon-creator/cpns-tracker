@@ -22,7 +22,8 @@ Tracker + checklist belajar CPNS 2026 untuk satu pengguna (UI berbahasa Indonesi
 - Statistik "sesi selesai X/Y" menghitung semua sesi tampak (Fase A + buffer + B).
 - Tombol utama sticky di bawah di semua lebar layar (tidak dipindah ke kartu pada tablet/desktop).
 - Service worker cache-first: naikkan `CACHE` di `sw.js` setiap rilis.
-- Deploy: GitHub Pages, repo publik. Sinkron antar perangkat ditunda ke Tahap 2 (lihat README).
+- Deploy: GitHub Pages, repo publik. Tidak ada kredensial di repo.
+- Sinkron (Tahap 2, `js/sync.js` + `supabase/schema.sql`): opsional, dikonfigurasi di Pengaturan per perangkat (kunci `cpns-tracker:sync`, tidak ikut ekspor). Akses hanya lewat RPC `get_progress`/`put_progress` dengan kode sinkron rahasia (RLS tanpa policy). Dokumen utuh, last-write-wins via `updatedAt`; `store.save(state, storage, false)` dipakai saat mengadopsi data server agar cap waktu tidak berubah. Teruji hanya terhadap mock (`tools/mock-supabase.mjs`), belum terhadap proyek Supabase sungguhan.
 
 ## Perlu verifikasi (naskah resmi belum diakses; sumber: media yang mengutip KepmenPANRB 674/2026 dan Surat Kepala BKN 7758/B-KS.04.01/SD/K/2026)
 - Passing grade TWK 65, TIU 80, TKP 166 (`js/config.js`).

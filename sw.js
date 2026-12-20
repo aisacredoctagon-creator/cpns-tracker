@@ -1,8 +1,8 @@
 // Service worker cache-first. Naikkan CACHE setiap kali aset berubah agar pengguna mendapat versi baru.
-const CACHE = 'cpns-v2';
+const CACHE = 'cpns-v3';
 const ASSETS = [
   './', 'index.html', 'css/style.css',
-  'js/app.js', 'js/config.js', 'js/dates.js', 'js/schedule.js', 'js/store.js',
+  'js/app.js', 'js/config.js', 'js/dates.js', 'js/schedule.js', 'js/store.js', 'js/sync.js',
   'data/curriculum.js', 'data/timeline.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
