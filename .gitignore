@@ -1,0 +1,7 @@
+node_modules/
+*.log
+.lighthouse/
+skills/
+.claude/skills/
+pasang-skill.bat
+Prompt-Plan-Mode-CPNS-Tracker.md

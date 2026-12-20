@@ -1,0 +1,12 @@
+{
+  "name": "cpns-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tracker + checklist belajar CPNS 2026 (HTML/CSS/JS murni, tanpa build)",
+  "scripts": {
+    "test": "node --test tests/",
+    "serve": "node tools/serve.mjs",
+    "jadwal": "node tests/print-schedule.mjs"
+  }
+}
