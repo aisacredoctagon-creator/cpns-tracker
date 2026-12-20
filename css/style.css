@@ -65,6 +65,8 @@ body {
 }
 
 main { flex: 1; padding-bottom: var(--s5); }
+/* Sembunyikan sampai render pertama selesai agar tidak ada layout shift saat header terisi. */
+html:not(.ready) main { visibility: hidden; }
 main > section + section { margin-top: var(--s4); }
 
 h1, h2, h3 { margin: 0; line-height: 1.25; }
