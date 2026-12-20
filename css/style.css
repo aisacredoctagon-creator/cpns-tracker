@@ -1,0 +1,338 @@
+/* CPNS Tracker: tenang, satu kolom, tombol besar. Skala spasi 4/8px lewat custom properties. */
+
+:root {
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --page-pad: var(--s4);
+  --radius: 12px;
+  --radius-sm: 10px;
+
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #18202b;
+  --muted: #566070;
+  --line: #d5dbe3;
+  --field: #7b8594;
+  --accent: #1b5fb0;
+  --accent-text: #ffffff;
+  --accent-soft: #e6eefb;
+  --ok: #17703f;
+  --bad: #b3261e;
+}
+
+@media (min-width: 768px) {
+  :root { --page-pad: var(--s5); }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161d;
+    --card: #1a202a;
+    --text: #e6eaf0;
+    --muted: #a4aebb;
+    --line: #2f3846;
+    --field: #7b8594;
+    --accent: #7db4f0;
+    --accent-text: #0c1a2e;
+    --accent-soft: #1f2d44;
+    --ok: #6fd29a;
+    --bad: #ff9d94;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.0625rem);
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 640px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: max(var(--s4), env(safe-area-inset-top)) max(var(--page-pad), env(safe-area-inset-right)) 0 max(var(--page-pad), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+}
+
+main { flex: 1; padding-bottom: var(--s5); }
+main > section + section { margin-top: var(--s4); }
+
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+h1 { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); margin-bottom: var(--s3); }
+h2 { font-size: 1.125rem; }
+h3 { font-size: 1rem; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ---- Header / statistik ---- */
+.head { margin-bottom: var(--s4); }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: 0;
+}
+.stats > div {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s3) var(--s2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.stats dd {
+  order: -1;
+  margin: 0;
+  font-size: clamp(1.125rem, 1rem + 0.8vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.stats dt { color: var(--muted); font-size: 0.8125rem; line-height: 1.3; }
+.stats small { display: block; font-size: 0.75rem; font-weight: 600; }
+.ok { color: var(--ok); }
+.bad { color: var(--bad); }
+
+.warn {
+  margin: var(--s3) 0 0;
+  padding: var(--s3);
+  border: 1px solid var(--bad);
+  border-radius: var(--radius-sm);
+  color: var(--bad);
+}
+
+/* ---- Kartu sesi berikutnya ---- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
+}
+@media (min-width: 768px) { .card { padding: var(--s5); } }
+
+.meta { margin: var(--s1) 0 0; color: var(--muted); }
+.s-title { margin: var(--s1) 0 var(--s2); font-size: 1.25rem; }
+
+/* ---- Checklist: seluruh baris adalah target sentuh ---- */
+.checks { list-style: none; margin: var(--s2) 0 0; padding: 0; }
+.checks li + li { border-top: 1px solid var(--line); }
+
+.check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: var(--s2) var(--s1);
+  cursor: pointer;
+}
+.check input {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  margin: 0; opacity: 0; cursor: pointer;
+}
+.box {
+  flex: none;
+  display: grid; place-items: center;
+  width: 24px; height: 24px;
+  border: 2px solid var(--field);
+  border-radius: 6px;
+  background: var(--card);
+}
+.check input:checked + .box { background: var(--accent); border-color: var(--accent); }
+.check input:checked + .box::after {
+  content: "";
+  width: 6px; height: 12px;
+  margin-top: -2px;
+  border: solid var(--accent-text);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.check input:checked ~ .txt { color: var(--muted); }
+.check:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--radius-sm); }
+
+/* ---- Tombol ---- */
+button { font: inherit; }
+
+.btn-main {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s3) var(--s4);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-main.is-done { background: var(--card); color: var(--ok); border-color: var(--ok); }
+
+.btn-sec {
+  min-height: 48px;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-sec.danger { color: var(--bad); border-color: var(--bad); }
+.card > .btn-sec { width: 100%; margin-top: var(--s4); }
+
+button:focus-visible, summary:focus-visible, input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+summary:focus-visible { outline-offset: -3px; }
+
+/* Bilah tombol utama: menempel di bawah, di zona jempol */
+.cta {
+  position: sticky;
+  bottom: 0;
+  margin-inline: calc(-1 * var(--page-pad));
+  padding: var(--s3) var(--page-pad) calc(var(--s3) + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.cta:empty { display: none; }
+
+/* ---- Input ---- */
+input[type="number"], input[type="text"], input[type="date"] {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.score { border: 0; padding: 0; margin: var(--s4) 0 0; min-width: 0; }
+.score legend { padding: 0; margin-bottom: var(--s2); font-weight: 600; }
+.score-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.num { display: flex; flex-direction: column; gap: var(--s1); font-weight: 600; }
+.num small { color: var(--muted); font-size: 0.75rem; font-weight: 400; }
+.score-sum { margin: var(--s2) 0 0; font-weight: 600; }
+.score-sum[data-state="ok"] { color: var(--ok); }
+.score-sum[data-state="bad"] { color: var(--bad); }
+
+/* ---- Akordeon ---- */
+#schedule > h2 { margin: 0 0 var(--s2); }
+
+.grp {
+  margin-top: var(--s2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: var(--s2) var(--s4);
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "";
+  flex: none;
+  width: 8px; height: 8px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+details[open] > summary::after { transform: rotate(-135deg); }
+
+.g-main, .s-main { flex: 1; min-width: 0; }
+.g-title { display: block; font-weight: 600; }
+.g-sub { display: block; color: var(--muted); font-size: 0.875rem; }
+.g-count { color: var(--muted); font-size: 0.875rem; }
+.grp-body { padding: 0 var(--s4) var(--s4); }
+
+.ses { border-top: 1px solid var(--line); }
+.ses > summary { padding-inline: 0; }
+.s-date { display: block; color: var(--muted); font-size: 0.875rem; }
+.s-name { display: block; font-weight: 600; }
+.ses.done .s-name { color: var(--muted); }
+.s-state { color: var(--ok); font-weight: 700; }
+.ses-body { padding-bottom: var(--s2); }
+
+/* ---- Topik SKB ---- */
+.topics { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.topic-list { list-style: none; margin: 0; padding: 0; }
+.topic { display: flex; gap: var(--s2); margin-top: var(--s2); }
+.topic input { flex: 1; min-width: 0; }
+
+/* ---- Timeline ---- */
+.tl-list { list-style: none; margin: 0; padding: 0; }
+.tl { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s3) var(--s2); border-top: 1px solid var(--line); }
+.tl:first-child { border-top: 0; }
+.tl-d { color: var(--muted); font-size: 0.875rem; }
+.tl.past .tl-t { color: var(--muted); }
+.tl.current { background: var(--accent-soft); border-radius: var(--radius-sm); border-top-color: transparent; }
+.tl.current + .tl { border-top-color: transparent; }
+.tl.current .tl-t { font-weight: 600; }
+.badge {
+  margin-top: var(--s1);
+  padding: 0 var(--s2);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.foot { margin: var(--s3) 0 0; color: var(--muted); font-size: 0.875rem; }
+
+/* ---- Pengaturan ---- */
+.field { border: 0; padding: 0; margin: var(--s4) 0 0; min-width: 0; }
+.field:first-child { margin-top: 0; }
+.field > legend, .field > label, .field > .lbl { display: block; padding: 0; margin-bottom: var(--s2); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.row > input { flex: 1 1 160px; min-width: 0; }
+.row > .btn-sec { flex: 1 1 120px; }
+.hint { margin: var(--s2) 0 0; color: var(--muted); font-size: 0.875rem; }
+.hint:empty { display: none; }
+.hint.bad { color: var(--bad); }
+
+.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: var(--s2); }
+.chip { position: relative; display: block; cursor: pointer; }
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip span {
+  display: grid; place-items: center;
+  min-height: 48px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+.chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.chip:has(input:focus-visible) span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
